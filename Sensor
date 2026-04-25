@@ -38,64 +38,99 @@ public class Sensor {
     }
 
     // Getters e Setters
-    public void setCategoria(String categoria) { this.categoria = categoria; }
-    public void setNome(String nome) { this.nome = nome; }
-    public void setUndMedida(String undMedida) { this.undMedida = undMedida; }
-    public void setTipoDado(String tipoDado) { this.tipoDado = tipoDado; }
-    public int getId() { return this.id; }
-    public String getNome() { return this.nome; }
-    public String getTipoDado() { return this.tipoDado; }
-    public double getValor() { return this.valorAtual; }
-
-    public static void main(String[] args) {
-        Scanner leitor = new Scanner(System.in);
-        List<Veiculo> frota = new ArrayList<>();
-        String continuarVeiculo;
-
-        System.out.println("---- Iniciando o programa ----");
-
-        do {
-            System.out.println("\n--- Cadastro de Veículo ---");
-            System.out.print("Digite o identificador do veículo: ");
-            String iden = leitor.nextLine();
-
-            // Cria o veículo (ajuste os parâmetros conforme sua classe Veiculo)
-            Veiculo v = new Veiculo(iden, 0.0, 0.0, false);
-
-            String continuarSensor;
-            do {
-                System.out.println("\n--- Adicionando Sensor ao Veículo " + iden + " ---");
-                System.out.print("Categoria (Ex: Motor): ");
-                String cat = leitor.nextLine();
-                System.out.print("Nome do Sensor (Ex: Temperatura): ");
-                String nomeS = leitor.nextLine();
-                System.out.print("Tipo de dado (Ex: 1/0 ou Float): ");
-                String tipoD = leitor.nextLine();
-                System.out.print("Unidade de medida: ");
-                String und = leitor.nextLine();
-
-                // Cria o sensor e adiciona ao veículo
-                Sensor s = new Sensor(cat, nomeS, tipoD, und);
-                v.setSensor(s);
-
-                System.out.print("Deseja cadastrar outro SENSOR para este veículo? (S/N): ");
-                continuarSensor = leitor.nextLine();
-            } while (continuarSensor.equalsIgnoreCase("S"));
-
-            // Adiciona o veículo completo à lista
-            frota.add(v);
-
-            System.out.print("\nDeseja cadastrar outro VEÍCULO? (S/N): ");
-            continuarVeiculo = leitor.nextLine();
-
-        } while (continuarVeiculo.equalsIgnoreCase("S"));
-
-        // Exibição final
-        System.out.println("\n---- Frota Finalizada ----");
-        for (Veiculo veic : frota) {
-            veic.exibirStatusSensores();
-        }
-        
-        leitor.close();
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
     }
+    
+    public void setNome(String nome) { 
+        this.nome = nome; 
+    }
+    
+    public void setUndMedida(String undMedida) { 
+        this.undMedida = undMedida; 
+    }
+    
+    public void setTipoDado(String tipoDado) { 
+        this.tipoDado = tipoDado; 
+    }
+    
+    public int getId() { 
+        return this.id; 
+    }
+    
+    public String getNome() { 
+        return this.nome;
+    }
+    
+    public String getTipoDado() { 
+        return this.tipoDado;
+    }
+    
+    public double getValor() { 
+        return this.valorAtual; 
+    }
+    
+    public String getUndMedida(){
+        return undMedida;
+    }
+    
+    public static void main(String[] args) {
+    Scanner leitor = new Scanner(System.in);
+    List<Veiculo> frota = new ArrayList<>();
+    String continuarVeiculo;
+
+    System.out.println("---- Iniciando o programa ----");
+
+    do {
+        System.out.println("\n--- Cadastro de Veículo ---");
+        System.out.print("Digite o identificador do veículo (ex: ABC-1234): ");
+        String iden = leitor.nextLine();
+
+        System.out.print("Digite o tipo de identificador (ex: Placa): ");
+        String tipoIden = leitor.nextLine();
+
+        // CORREÇÃO AQUI: Passando os 5 parâmetros exigidos pelo construtor de Veiculo
+        // (identificador, tipoIdentificador, latitude, longitude, alertaPanico)
+        Veiculo v = new Veiculo(iden, tipoIden, 0.0, 0.0, false);
+
+        String continuarSensor;
+        do {
+            System.out.println("\n--- Adicionando Sensor ao Veículo " + iden + " ---");
+            System.out.print("Categoria (Ex: Motor): ");
+            String cat = leitor.nextLine();
+            
+            System.out.print("Nome do Sensor (Ex: Temperatura): ");
+            String nomeS = leitor.nextLine();
+            
+            System.out.print("Tipo de dado (Ex: 1/0 ou Float): ");
+            String tipoD = leitor.nextLine();
+            
+            System.out.print("Unidade de medida: ");
+            String und = leitor.nextLine();
+
+            // Cria o sensor e adiciona ao veículo
+            Sensor s = new Sensor(cat, nomeS, tipoD, und);
+            v.setSensor(s);
+
+            System.out.print("Deseja cadastrar outro SENSOR para este veículo? (S/N): ");
+            continuarSensor = leitor.nextLine();
+        } while (continuarSensor.equalsIgnoreCase("S"));
+
+        // Adiciona o veículo completo à lista
+        frota.add(v);
+
+        System.out.print("\nDeseja cadastrar outro VEÍCULO na frota? (S/N): ");
+        continuarVeiculo = leitor.nextLine();
+
+    } while (continuarVeiculo.equalsIgnoreCase("S"));
+
+    // Exibição final
+    System.out.println("\n---- Relatório de Frota Finalizada ----");
+    for (Veiculo veic : frota) {
+        veic.exibirStatusSensores();
+        System.out.println("---------------------------------------");
+    }
+    
+    leitor.close();
+}
 }
