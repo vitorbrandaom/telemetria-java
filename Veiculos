@@ -5,8 +5,8 @@ import java.util.Scanner;
 public class Veiculo {
     private int id;
     private String tipoVeiculo;
-    private String identificador;
-    private String tipoIdentificador;
+    private String identificador; //placa, chassi, etc.
+    private String tipoIdentificador; //Se é placa, chassi ou outro.
     private double latitude;
     private double longitude;
     private List<Sensor> configuracao = new ArrayList<>();
@@ -14,7 +14,7 @@ public class Veiculo {
     
     public static int qtdInstancia = 0;
     
-    public Veiculo (String identificador, double latitude, double longitude, boolean alertaPanico){
+    public Veiculo (String identificador, String tipoIdentificador, double latitude, double longitude, boolean alertaPanico){
         this.identificador = identificador;
         this.tipoIdentificador = tipoIdentificador;
         this.latitude = latitude;
@@ -25,6 +25,10 @@ public class Veiculo {
     
     public String getIdentificador(){
         return identificador;
+    }
+    
+    public String getTipoIdentificador(){
+        return tipoIdentificador;
     }
     
     public double getLatitude(){
@@ -71,9 +75,6 @@ public class Veiculo {
         this.tipoVeiculo = tipoVeiculo;
     }
 
-    public String getTipoIdentificador(){
-        return this.tipoIdentificador;
-    }
 
     public void setTipoIdentificador(String tipoIdentificador){
         this.tipoIdentificador = tipoIdentificador;
@@ -100,8 +101,11 @@ public class Veiculo {
 
     System.out.println("Digite o identificador");
     String identificadorInformado = scanner.nextLine();
+    System.out.println("Digite o tipo de identificador: ");
+    String tipoIdentificadorInformado = scanner.nextLine();
+
  
-    Veiculo v = new Veiculo(identificadorInformado, -23.55, -46.63, false);
+    Veiculo v = new Veiculo(identificadorInformado, tipoIdentificadorInformado, -23.55, -46.63, false);
     frota.add(v);
     
     System.out.println("Deseja cadastrar outro veículo? (S/N)");
@@ -115,6 +119,7 @@ public class Veiculo {
     System.out.println("\nVeiculos cadastrados:");
         for (Veiculo v : frota) {
             System.out.println("ID " + v.getId() + "| Veículo: "+ v.getIdentificador());
+            System.out.println("Tipo de identificador: " +v.getTipoIdentificador());
         }
     
     scanner.close(); 
