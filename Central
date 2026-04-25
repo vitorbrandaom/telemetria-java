@@ -1,0 +1,53 @@
+//Classe focada no que a central irá receber e o que poderá analisar
+
+import java.util.ArrayList;
+import java.util.List; 
+
+public class Central {
+    private String nomeUnidade;
+    private List<Veiculo> veiculosEmEmergencia;
+    
+    public Central (String nomeUnidade){
+        this.nomeUnidade = nomeUnidade;
+        this.veiculosEmEmergencia = new ArrayList<>();
+    }
+    
+    public void monitorarVeiculo(Veiculo v) {
+        for (Object obj : v.getConfiguracao()) {
+            Sensor s = (Sensor) obj; // Cast necessário se a lista for de Object
+
+        // Regra 2: Sensor Binário (Ex: Sensor de Porta ou Presença)
+         if (s.getTipoDado().equals("1/0") && s.getValor() == 1) {
+            // Exemplo: Se for um sensor de 'Intrusão'
+            if (s.getNome().equalsIgnoreCase("Intrusao")) {
+                v.setAlertaPanico(true);
+                this.receberAlertaPanico(v);
+            }
+        }
+    }
+}
+    
+    public void receberAlertaPanico(Veiculo veiculo){
+        if(veiculo.alertaPanico()){
+            System.err.println("!!! ALERTA DE SITUAÇÃO CRÍTICA EM ANDAMENTO " +nomeUnidade +"!!!");
+            System.err.println("VEÍCULO: " +veiculo.getIdentificador() + "Acionou o Botão de Pânico");
+            System.err.println("Localização: Lat" +veiculo.getLatitude() + "|Lon" +veiculo.getLongitude());
+            
+            this.veiculosEmEmergencia.add(veiculo);
+            acionarProtocoloSegurança(veiculo);
+        }
+    }
+    
+    private void acionarProtocoloSegurança(Veiculo v){
+        
+        System.out.println("Protocolo de segurança acionado para o veículo: " + v.getIdentificador());
+    }
+    
+    public void listarEmergenciasAtivas(){
+        System.out.println("--- Emergências Atuais ---");
+        for (Veiculo v : veiculosEmEmergencia) {
+            System.out.println("Identificador: " + v.getIdentificador());
+            System.out.println("Tipo de indentificador: " +v.getTipoIdentificador());
+        }
+    }
+}
