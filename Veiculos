@@ -1,0 +1,122 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class Veiculo {
+    private int id;
+    private String tipoVeiculo;
+    private String identificador;
+    private String tipoIdentificador;
+    private double latitude;
+    private double longitude;
+    private List<Sensor> configuracao = new ArrayList<>();
+    private boolean alertaPanico;
+    
+    public static int qtdInstancia = 0;
+    
+    public Veiculo (String identificador, double latitude, double longitude, boolean alertaPanico){
+        this.identificador = identificador;
+        this.tipoIdentificador = tipoIdentificador;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.alertaPanico = alertaPanico;
+        this.id = ++qtdInstancia;
+    }
+    
+    public String getIdentificador(){
+        return identificador;
+    }
+    
+    public double getLatitude(){
+        return latitude;
+    }
+    
+    public double getLongitude(){
+        return longitude;
+    }
+    
+    public boolean alertaPanico(){
+        return alertaPanico;
+    }
+    
+    public void setAlertaPanico (boolean status){
+        this.alertaPanico = status;
+    }
+    
+    public void setSensor(Sensor s){
+        this.configuracao.add(s);
+    }
+    
+    public void removerSensores(){
+        this.configuracao.clear();
+    }
+
+    public List getConfiguracao(){
+        return this.configuracao;
+    }
+
+    public int getId(){
+        return this.id;
+    }
+    public void setId(){
+        this.id = qtdInstancia;
+        qtdInstancia ++;
+    }
+    
+    public String getTipoVeiculo(){
+        return this.tipoVeiculo;
+    }
+
+    public void setTipoVeiculo(String tipoVeiculo){
+        this.tipoVeiculo = tipoVeiculo;
+    }
+
+    public String getTipoIdentificador(){
+        return this.tipoIdentificador;
+    }
+
+    public void setTipoIdentificador(String tipoIdentificador){
+        this.tipoIdentificador = tipoIdentificador;
+    }
+    
+    public void exibirStatusSensores() {
+        System.out.println("\t--- Status Atual do Veículo: " + this.identificador + " ---");
+        for (Sensor s : configuracao) {
+            System.out.println("\t\tSensor: " + s.getId() + "-" + s.getNome() + " | Valor: " + s.getValor()+" "+s.getUndMedida());
+        }
+    }
+
+    
+    public static void main (String[]Args){
+        
+    List<Veiculo> frota = new ArrayList<>();
+    String continuar;
+    Scanner scanner = new Scanner(System.in);
+    
+    System.out.println("---- Cadastro de veículos ----");
+    
+    do{
+    
+
+    System.out.println("Digite o identificador");
+    String identificadorInformado = scanner.nextLine();
+ 
+    Veiculo v = new Veiculo(identificadorInformado, -23.55, -46.63, false);
+    frota.add(v);
+    
+    System.out.println("Deseja cadastrar outro veículo? (S/N)");
+        continuar = scanner.nextLine();
+    
+    } while (continuar.equalsIgnoreCase("S"));
+    System.out.println("\nVeiculo cadastrado com sucesso!");
+    System.out.println("Total de Veículos na lista: " + frota.size());
+    System.out.println("Total de Veículos Instanciados: " +Veiculo.qtdInstancia);
+    
+    System.out.println("\nVeiculos cadastrados:");
+        for (Veiculo v : frota) {
+            System.out.println("ID " + v.getId() + "| Veículo: "+ v.getIdentificador());
+        }
+    
+    scanner.close(); 
+    }
+}
