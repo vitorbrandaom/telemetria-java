@@ -9,7 +9,7 @@ public class Sensor {
     private String nome;
     private String undMedida;
     private String tipoDado;
-    private Double valorAtual = 0.0;
+    private double valorAtual = 0.0;
 
     Sensor(String categoria, String nome, String tipoDado, String undMedida) {
         this.setId();
@@ -84,18 +84,19 @@ public class Sensor {
     do {
         System.out.println("\n--- Cadastro de Veículo ---");
         System.out.print("Digite o identificador do veículo (ex: ABC-1234): ");
-        String iden = leitor.nextLine();
+        String identificador = leitor.nextLine();
 
         System.out.print("Digite o tipo de identificador (ex: Placa): ");
-        String tipoIden = leitor.nextLine();
+        String tipoIdentificador = leitor.nextLine();
+        
+        Localizacao locAtual = new Localizacao(-1.0, -21.34, 0.0, java.time.Instant.now());  
 
-        // CORREÇÃO AQUI: Passando os 5 parâmetros exigidos pelo construtor de Veiculo
-        // (identificador, tipoIdentificador, latitude, longitude, alertaPanico)
-        Veiculo v = new Veiculo(iden, tipoIden, 0.0, 0.0, false);
+        // (identificador, tipoIdentificador, latitude, longitude)
+        Veiculo v = new Veiculo(identificador, tipoIdentificador, locAtual);
 
         String continuarSensor;
         do {
-            System.out.println("\n--- Adicionando Sensor ao Veículo " + iden + " ---");
+            System.out.println("\n--- Adicionando Sensor ao Veículo " + identificador + " ---");
             System.out.print("Categoria (Ex: Motor): ");
             String cat = leitor.nextLine();
             
