@@ -2,19 +2,24 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+
 public class Veiculo {
     private int id;
     private String tipoVeiculo;
     private String identificador; 
-    private String tipoIdentificador; 
+    private String tipoIdentificador;
+    private boolean alertaPanico;
     
     // Utilização da classe Localizacao para uso do GPS.
     private Localizacao localizacao;
     
     private List<Sensor> configuracao = new ArrayList<>();
     public static int qtdInstancia = 0;
-
-    // CONSTRUTOR CORRIGIDO
+    
+    public void exibirAviso(String msg) {
+        System.out.println("[VEÍCULO] Painel aceso: " + msg);
+    }
+    
     public Veiculo (String identificador, String tipoIdentificador, Localizacao loc){
         this.identificador = identificador;
         this.tipoIdentificador = tipoIdentificador;
@@ -25,26 +30,35 @@ public class Veiculo {
     public String getIdentificador() { 
         return identificador; 
     }
-    
+
+        public String getTipoIdentificador() { 
+        return tipoIdentificador; 
+    }
     // Métodos delegando a responsabilidade para o objeto localizacao
     public double getLatitude()  { 
         return localizacao.latitude(); 
     }
+    
     public double getLongitude() { 
         return localizacao.longitude();
     }
+    
     public Localizacao getLocalizacao() {
         return localizacao; 
     }
-    
+
     public void setLocalizacao(Localizacao loc) {
         this.localizacao = loc;
-    }
+        }
 
     public int getId() { 
         return id; 
     }
-
+    
+    public boolean getAlertaPanico(){
+        return alertaPanico;
+    }
+    
     //Comportamento do Sensor.
     public void setSensor(Sensor s) { 
         this.configuracao.add(s);
@@ -83,6 +97,8 @@ public class Veiculo {
             continuar = scanner.nextLine();
 
         } while (continuar.equalsIgnoreCase("S"));
+        
+        
 
         System.out.println("\nResumo da Frota:");
         for (Veiculo v : frota) {
