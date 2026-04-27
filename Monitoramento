@@ -34,7 +34,7 @@ public class Monitoramento{
     if(temErro()){
         String mensagem = "Sensor " +nomeS +"acima do limite!";
         
-        central.receberAlerta(mensagem);
+        central.receberAlerta(mensagem, this.veiculo);
         veiculo.exibirAviso(mensagem);
         }
     }
