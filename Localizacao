@@ -8,7 +8,7 @@ public record Localizacao(
     double latitude,
     double longitude,
     double velocidadeKmh,
-    Instant timestamp
+    Instant timestamp//para gravar a hora e a data.
 ) {
     public String toGoogleMapsUrl() {
         return "https://www.google.com/maps/search/?api=1&query=" + latitude + "," + longitude;
