@@ -1,6 +1,8 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.sql.Connection;
+
 
 public class Sensor {
     private static int idSensor = 0;
@@ -10,6 +12,7 @@ public class Sensor {
     private String undMedida;
     private String tipoDado;
     private double valorAtual = 0.0;
+    private double limiteMaximo;
 
     Sensor(String categoria, String nome, String tipoDado, String undMedida) {
         this.setId();
@@ -32,12 +35,13 @@ public class Sensor {
         }
     }
 
+    
+    // Getters e Setters
     public void setId() {
         this.id = idSensor;
         idSensor++;
     }
 
-    // Getters e Setters
     public void setCategoria(String categoria) {
         this.categoria = categoria;
     }
@@ -52,6 +56,14 @@ public class Sensor {
     
     public void setTipoDado(String tipoDado) { 
         this.tipoDado = tipoDado; 
+    }
+    
+     public void setLimiteMaximo(double limiteMaximo) { 
+        this.limiteMaximo = limiteMaximo; 
+    }
+    
+    public void setValorAtual(double valorAtual){
+        this.valorAtual = valorAtual;
     }
     
     public int getId() { 
@@ -72,6 +84,10 @@ public class Sensor {
     
     public String getUndMedida(){
         return undMedida;
+    }
+    
+    public double getLimiteMaximo() { 
+        return this.limiteMaximo; 
     }
     
     public static void main(String[] args) {
@@ -108,6 +124,9 @@ public class Sensor {
             
             System.out.print("Unidade de medida: ");
             String und = leitor.nextLine();
+            
+             System.out.print("Limite Máximo: ");
+            double limiteMaximo = leitor.nextDouble();
 
             // Cria o sensor e adiciona ao veículo
             Sensor s = new Sensor(cat, nomeS, tipoD, und);
