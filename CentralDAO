@@ -1,0 +1,516 @@
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CentralDAO {
+
+    public static boolean cadastrarUsuario(String nome, String email, String login, String senha, PerfilAcesso Nivel) {
+        String sql = "INSERT INTO usuario (nome, email, login, senha, nivel_acesso) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, nome);
+            stmt.setString(2, email);
+            stmt.setString(3, login);
+            stmt.setString(4, senha);
+            stmt.setInt(5, Nivel.getNivel());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.println("Erro Usuario: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public static Usuario autenticarUsuario(String loginOuEmail, String senha) {
+        String sql = "SELECT id, nome, email, login, senha, nivel_acesso FROM usuario WHERE (login = ? OR email = ?) AND senha = ?";
+    
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+                stmt.setString(1, loginOuEmail);
+                stmt.setString(2, loginOuEmail);
+                stmt.setString(3, senha);
+            
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                    String nome = rs.getString("nome");
+                    String emailDb = rs.getString("email");
+                    String loginDb = rs.getString("login");
+                    String senhaDb = rs.getString("senha");
+                    int nivel = rs.getInt("nivel_acesso");
+                
+                    PerfilAcesso perfil = porNivel(nivel);
+
+                    switch (perfil) {
+                    case ADMIN: 
+                        return new Equipe(loginDb, senhaDb, nome, emailDb, perfil);
+                    case OPERADOR: 
+                              return new Operador(loginDb, senhaDb, nome, emailDb, perfil); 
+                    case FROTISTA:
+                           return new Gestor(loginDb, senhaDb, nome, emailDb, perfil);
+                    default: 
+                           return new Cliente(loginDb, senhaDb, nome, emailDb, perfil);
+                        }
+                     }
+                    }
+                } catch (SQLException e) {
+                System.err.println("Erro na autenticação: " + e.getMessage());
+            }
+            return null;
+        }
+    // Adicione dentro da classe CentralDAO
+
+    public static boolean atualizarUsuario(Usuario autor, String emailAlvo, String novoNome, String novaSenha, PerfilAcesso nivel) {
+        
+        boolean isAdmin = autor.getPerfil() == PerfilAcesso.ADMIN;
+        boolean isProprioUsuario = autor.getEmail().equals(emailAlvo);
+
+        if (!isAdmin && !isProprioUsuario) {
+            System.out.println("ACESSO NEGADO: Você não tem permissão para alterar os dados de outra pessoa.");
+            return false;
+        }
+
+
+        String sql = "UPDATE usuario SET nome = ?, senha = ?, nivel_acesso = ? WHERE email = ?";
+
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, novoNome);
+            stmt.setString(2, novaSenha);
+            stmt.setInt(3, nivel.getNivel());
+            stmt.setString(4, emailAlvo);
+            
+            int linhasAfetadas = stmt.executeUpdate();
+
+            if (linhasAfetadas > 0) {
+                if (isAdmin && !isProprioUsuario) {
+                    salvarLog(autor, "Admin alterou os dados do usuário: " + emailAlvo);
+                } else {
+                    salvarLog(autor, "Atualizou o próprio perfil.");
+                }
+                return true;
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar usuário: " + e.getMessage());
+        }
+        return false;
+    }
+    
+    public static boolean excluirUsuario(Usuario autor, String emailAlvo){
+        
+        boolean isAdmin = autor.getPerfil() == PerfilAcesso.ADMIN;
+        boolean isProprioUsuario = autor.getLogin().equals(emailAlvo);
+        
+        if (!isAdmin && !isProprioUsuario){
+            System.err.println("ACESSO NEGADO: Sem permissão necessária!");
+            return false;
+        }
+        
+        String sql = "DELETE FROM usuario WHERE email = ?";
+        
+        try (Connection conn = ConexaoBanco.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)){
+            
+            stmt.setString(1, emailAlvo);
+            
+            int linhasAfetadas = stmt.executeUpdate();
+            
+            if (linhasAfetadas > 0){
+            
+            if (isAdmin & !isProprioUsuario){
+                salvarLog(autor, "ADMIN Excluiu a conta: " +emailAlvo);
+                System.out.println("Sua Conta do Usuario" + emailAlvo + "excluida pelo Administrador");
+            } else{
+                salvarLog(autor, "Excluiu a própria conta");
+                System.out.println("Sua Conta de Usuario foi excluída com sucesso");
+            }
+           
+            return true;
+            } else{
+                
+             System.out.println("Conta de usuário não encontrada");
+
+            }
+            
+            }catch (SQLException e){
+            
+            System.err.println("Erro ao tentar excluir a conta: " +e.getMessage());
+
+            }
+            return false;
+                
+        }
+        
+        public static List<Usuario> listarUsuarios(PerfilAcesso perfilSolicitante) {
+        List<Usuario> usuarios = new ArrayList<>();
+        String sql = "SELECT * FROM usuario";
+        
+                if(perfilSolicitante == PerfilAcesso.OPERADOR){
+            sql += "WHERE nivel_acesso = 0"; 
+        }
+
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+            
+                String login = rs.getString("login");
+                String senha = rs.getString("senha");
+                String nome = rs.getString("nome");
+                String email = rs.getString("email");
+                int nivel = rs.getInt("nivel_acesso"); 
+            
+                PerfilAcesso perfil = PerfilAcesso.porNivel(nivel);
+
+            
+                Usuario u;
+                if (perfil == PerfilAcesso.ADMIN || perfil == PerfilAcesso.OPERADOR) {
+                    u = new Equipe(login, senha, nome, email, perfil);
+                } else {
+                    u = new Cliente(login, senha, nome, email, perfil);
+                }
+            
+                usuarios.add(u);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar usuários: " + e.getMessage());
+        }
+        return usuarios;
+    }
+        
+        private static void salvarLog(Usuario u, String descricao) {
+        String sql = "INSERT INTO logs (usuario_email, acao, data_hora) VALUES (?, ?, ?)";
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            stmt.setString(1, u.getLogin()); 
+            stmt.setString(2, descricao);
+            stmt.setTimestamp(3, new Timestamp(System.currentTimeMillis()));
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    public static boolean cadastrarVeiculoNoBanco(Veiculo v, String emailProprietario) {
+ 
+        String sql = "INSERT INTO veiculos (identificador, tipo, proprietario_id) " +
+                 "VALUES (?, ?, (SELECT id FROM usuario WHERE email = ?))";
+
+        try (Connection conn = ConexaoBanco.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, v.getIdentificador());
+            stmt.setString(2, v.getTipoIdentificador());
+            stmt.setString(3, emailProprietario);
+
+            int linhas = stmt.executeUpdate();
+            return linhas > 0;
+
+            } catch (SQLException e) {
+            System.err.println("Erro ao cadastrar veículo: " + e.getMessage());
+            return false;
+        }
+    }
+    
+    public boolean salvarVeiculoCompleto(Veiculo v) {
+           String sqlVeic = "INSERT INTO veiculos (identificador, tipo_veiculo, usuario_id, latitude, longitude) " +
+                         "VALUES (?, ?, (SELECT id FROM usuario WHERE email = ?), ?, ?)";
+    
+        String sqlSens = "INSERT INTO sensores (veiculo_id, categoria, nome, und_medida, tipo_dado, valor_atual, limite_maximo) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        Connection conn = null; 
+
+        try {
+            conn = ConexaoBanco.getConnection();
+            conn.setAutoCommit(false); 
+    
+            int idGerado = -1;
+            try (PreparedStatement stV = conn.prepareStatement(sqlVeic, Statement.RETURN_GENERATED_KEYS)) {
+                stV.setString(1, v.getIdentificador());
+                stV.setString(2, v.getTipoIdentificador());
+                stV.setDouble(3, v.getLatitude());
+                stV.setDouble(4, v.getLongitude());
+                stV.executeUpdate();
+    
+                ResultSet rs = stV.getGeneratedKeys();
+                if (rs.next()) idGerado = rs.getInt(1);
+            }
+
+            if (idGerado != -1) {
+                    try (PreparedStatement stS = conn.prepareStatement(sqlSens)) {
+                        for (Sensor s : v.getConfiguracao()) {
+                            stS.setInt(1, idGerado);
+                            stS.setString(2, "Geral");
+                            stS.setString(3, s.getNome());
+                            stS.setString(4, s.getUndMedida());
+                            stS.setString(5, s.getTipoDado());
+                            stS.setDouble(6, s.getValor());
+                            stS.setDouble(7, s.getLimiteMaximo());
+                            stS.addBatch();
+                        }
+                        stS.executeBatch();
+                    }
+                }
+
+            conn.commit(); 
+            return true;
+
+        } catch (SQLException e) {
+            
+            if (conn != null) {
+                try { 
+                    conn.rollback(); 
+                } catch (SQLException ex) { 
+                    ex.printStackTrace(); 
+                }
+            }
+            System.err.println("Erro na Transação: " + e.getMessage());
+            return false;
+        } finally {
+ 
+            if (conn != null) {
+                try { 
+                    conn.close(); 
+                } catch (SQLException e) { 
+                    e.printStackTrace(); 
+                }
+            }
+        }
+        }
+
+     public static boolean cadastrarSensorNoBanco(Sensor s, String identificadorVeiculo) {
+    
+        String sql = "INSERT INTO sensores (veiculo_id, categoria, nome, und_medida, tipo_dado, valor_atual, limite_maximo) " +
+                 "VALUES ((SELECT id FROM veiculos WHERE identificador = ?), ?, ?, ?, ?, ?, ?)";
+
+        try (Connection conn = ConexaoBanco.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setString(1, identificadorVeiculo); 
+        stmt.setString(2, s.getCategoria());
+        stmt.setString(3, s.getNome());
+        stmt.setString(4, s.getUndMedida());
+        stmt.setString(5, s.getTipoDado());
+        stmt.setDouble(6, s.getValor());         
+        stmt.setDouble(7, s.getLimiteMaximo());  
+        
+        int linhas = stmt.executeUpdate();
+        return linhas > 0;
+
+        } catch (SQLException e) {
+        System.err.println("Erro ao cadastrar sensor no banco: " + e.getMessage());
+        return false;
+        }
+    }
+
+        public List<Veiculo> listarFrotaCompleta() {
+        List<Veiculo> lista = new ArrayList<>();
+        String sqlVeic = "SELECT * FROM veiculos";
+        String sqlSens = "SELECT * FROM sensores WHERE veiculo_id = ?";
+
+            try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmtV = conn.prepareStatement(sqlVeic);
+             ResultSet rsV = stmtV.executeQuery()) {
+
+            while (rsV.next()) {
+                int id = rsV.getInt("id");
+                Localizacao loc = new Localizacao(rsV.getDouble("latitude"), rsV.getDouble("longitude"), 0.0, java.time.Instant.now());
+                Veiculo v = new Veiculo(id, rsV.getString("identificador"), rsV.getString("tipo_identificador"), loc);
+    
+                // Carrega os sensores para este veículo específico
+                try (PreparedStatement stmtS = conn.prepareStatement(sqlSens)) {
+                    stmtS.setInt(1, id);
+                    try (ResultSet rsS = stmtS.executeQuery()) {
+                        while (rsS.next()) {
+                            v.adicionarSensor(new Sensor(
+                                rsS.getString("nome"),
+                                rsS.getString("und_medida"),
+                                rsS.getString("tipo_dado"),
+                                rsS.getDouble("valor_atual"),
+                                rsS.getDouble("limite_maximo")
+                            ));
+                        }
+                    }
+                }
+                lista.add(v);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return lista;
+    }
+    
+    // Método para listar veículos vinculados a um e-mail específico
+    public static void listarVeiculosPorDono(String emailDono) {
+        String sql = "SELECT v.identificador, v.tipo_veiculo FROM veiculos v " +
+                     "JOIN usuario u ON v.usuario_id = u.id WHERE u.email = ?";
+    
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            stmt.setString(1, emailDono);
+            ResultSet rs = stmt.executeQuery();
+    
+            System.out.println("Veículos encontrados para este cliente:");
+            boolean encontrou = false;
+            while (rs.next()) {
+                encontrou = true;
+                System.out.println("- Placa: " + rs.getString("identificador") + 
+                                   " | Tipo: " + rs.getString("tipo_veiculo"));
+            }
+            if (!encontrou) {
+                System.out.println("Nenhum veículo cadastrado para este e-mail.");
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar veículos por dono: " + e.getMessage());
+        }
+    }
+    
+    // Método para atualizar os dados do veículo no banco
+    public static boolean atualizarVeiculoNoBanco(String placaAntiga, String novaPlaca, String novoTipo, String emailDono) {
+        String sql = "UPDATE veiculos SET identificador = ?, tipo_veiculo = ? " +
+                     "WHERE identificador = ? AND usuario_id = (SELECT id FROM usuario WHERE email = ?)";
+    
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+    
+            stmt.setString(1, novaPlaca);
+            stmt.setString(2, novoTipo);
+            stmt.setString(3, placaAntiga);
+            stmt.setString(4, emailDono);
+    
+            int linhasAfetadas = stmt.executeUpdate();
+            return linhasAfetadas > 0;
+        } catch (SQLException e) {
+            System.err.println("Erro ao atualizar veículo: " + e.getMessage());
+            return false;
+        }
+    }
+        
+    // Lista sensores de um veículo específico para que o Operador saiba qual ID editar
+    public static void listarSensoresPorVeiculo(String placa) {
+        String sql = "SELECT s.id, s.nome, s.categoria, s.und_medida, s.tipo_dado, s.valor_atual, s.limite_maximo " +
+                     "FROM sensores s JOIN veiculos v ON s.veiculo_id = v.id " +
+                     "WHERE v.identificador = ?";
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, placa);
+            ResultSet rs = stmt.executeQuery();
+            
+            System.out.println("\nSensores instalados no veículo " + placa + ":");
+            while (rs.next()) {
+                System.out.printf("ID: %d | [%s] %s | Unidade: %s | Tipo: %s | Valor: %.2f | Limite: %.2f\n",
+                    rs.getInt("id"), rs.getString("categoria"), rs.getString("nome"),
+                    rs.getString("und_medida"), rs.getString("tipo_dado"), 
+                    rs.getDouble("valor_atual"), rs.getDouble("limite_maximo"));
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar sensores: " + e.getMessage());
+        }
+    }
+    
+    // Método para atualização completa de todos os campos da tabela sensores
+    public static boolean atualizarSensorCompleto(int id, String categoria, String nome, String undMedida, String tipoDado, double limiteMaximo) {
+        String sql = "UPDATE sensores SET categoria = ?, nome = ?, und_medida = ?, tipo_dado = ?,  limite_maximo = ?, atualizado_em = NOW() WHERE id = ?";
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, categoria);
+            stmt.setString(2, nome);
+            stmt.setString(3, undMedida);
+            stmt.setString(4, tipoDado);
+            stmt.setDouble(5, limiteMaximo);
+            stmt.setInt(6, id);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+    
+    // Método para excluir um sensor permanentemente
+    public static boolean excluirSensorNoBanco(int idSensor) {
+        String sql = "DELETE FROM sensores WHERE id = ?";
+        try (Connection conn = ConexaoBanco.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, idSensor);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+    
+     public static void listarClientesEVeiculos() {
+   
+           String sql = "SELECT u.nome AS cliente, v.identificador, v.tipo_veiculo, " +
+                 "s.nome AS sensor_nome, s.tipo_dado " +
+                 "FROM usuario u " +
+                 "LEFT JOIN veiculos v ON u.id = v.usuario_id " +
+                 "LEFT JOIN sensores s ON v.id = s.veiculo_id " + 
+                 "WHERE u.nivel_acesso = 0 " +
+                 "ORDER BY u.nome, v.identificador";
+
+                try (Connection conn = ConexaoBanco.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql);
+                 ResultSet rs = stmt.executeQuery()) {
+    
+                    System.out.println("\n--- RELATÓRIO DE FROTA POR CLIENTE ---");
+                    System.out.printf("%-20s | %-15s | %-15s\n", "Cliente", "Placa/ID", "Tipo");
+                    System.out.println("----------------------------------------------------------");
+    
+                while (rs.next()) {
+                    String cliente = rs.getString("cliente");
+                    String placa = rs.getString("identificador");
+                
+                    String tipo = rs.getString("tipo_veiculo"); 
+    
+                    if (placa == null) {
+                        placa = "(Sem veículo)";
+                        tipo = "-";
+                    }
+    
+                    System.out.printf("%-20s | %-15s | %-15s\n", cliente, placa, tipo);
+                }
+            } catch (SQLException e) {
+                System.err.println("Erro ao gerar relatório: " + e.getMessage());
+            }
+    }
+    
+    public static void executarAcao(Usuario autor, String tipoAcao, Object alvo) {
+        
+        if (!autor.podeExecutar(tipoAcao)) {
+            System.out.println("ACESSO NEGADO: " + autor.getEmail() + " não tem permissão para " + tipoAcao);
+            return;
+        }
+
+        // Lógica de execução baseada na ação
+        switch (tipoAcao) {
+            case "MANTER_VEICULO":
+                // Aqui entraria o código SQL de Adicionar/Excluir veículo ou sensor
+                salvarLog(autor, "Realizou manutenção em: " + alvo.toString());
+                break;
+                
+            case "CRIAR_OPERADOR":
+                if (autor.getPerfil() == PerfilAcesso.ADMIN) {
+                    // SQL para criar novo usuário operador
+                    salvarLog(autor, "Criou novo usuário operador");
+                }
+                break;
+
+            case "VER_FROTA":
+                // SQL: SELECT * FROM veiculos WHERE dono_email = ...
+                break;
+        }
+    }
+
+    public static PerfilAcesso porNivel(int nivel) {
+        for (PerfilAcesso perfil : PerfilAcesso.values()) {
+            if (perfil.getNivel() == nivel) {
+                return perfil;
+            }
+        }
+        throw new IllegalArgumentException("Nível de acesso inválido: " + nivel);
+    }
+}
