@@ -43,7 +43,7 @@ public class Login {
         String senha = scanner.nextLine();
 
         // Salva direto no Banco de Dados usando o DAO!
-        boolean sucesso = UsuarioDAO.cadastrar(nome, email, senha);
+        boolean sucesso = CentralDAO.cadastrarUsuario(nome, email, senha, email, PerfilAcesso.CLIENTE);
         
         if (sucesso) {
             System.out.println("\nUsuário " + nome + " cadastrado com sucesso no banco de dados!");
@@ -62,7 +62,7 @@ public class Login {
         String senhaDigitada = scanner.nextLine();
         
         // Busca o usuário direto no Banco de Dados!
-        Usuario usuarioLogado = UsuarioDAO.autenticar(loginDigitado, senhaDigitada);
+        Usuario usuarioLogado = CentralDAO.autenticarUsuario(loginDigitado, senhaDigitada);
         
         if (usuarioLogado != null) {
             System.out.println("\nAutenticação realizada com sucesso!");
@@ -119,7 +119,7 @@ public class Login {
 
         String emailDoUsuario = usuarioLogado.getLogin(); 
 
-        boolean sucesso = UsuarioDAO.atualizar(emailDoUsuario, novoNome, novaSenha);
+        boolean sucesso = CentralDAO.atualizarUsuario(usuarioLogado, emailDoUsuario, novoNome, novaSenha, usuarioLogado.getPerfil());
         
         if (sucesso) {
             // Atualiza o objeto na memória para que o painel mostre o novo nome imediatamente
@@ -139,7 +139,7 @@ public class Login {
         
         if (usuarioLogado.autenticar(usuarioLogado.getLogin(), senhaConfirmacao)) {
             
-            boolean sucesso = UsuarioDAO.excluir(usuarioLogado.getLogin());
+            boolean sucesso = CentralDAO.excluirUsuario(usuarioLogado, usuarioLogado.getLogin());
             if (sucesso) {
                 System.out.println("Sua conta foi excluída permanentemente. Adeus!");
                 return true; 
