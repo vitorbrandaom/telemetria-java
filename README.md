@@ -381,6 +381,6 @@ usuario ────────────────────────
 
 <div align="center">
 
-Desenvolvido com ☕ Java · Universidade de Brasília · 2026
+Desenvolvido com ☕ Java · Universidade Federal De Goiás · 2026
 
 </div>
